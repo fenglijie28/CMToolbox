@@ -7412,6 +7412,23 @@ export default {
                 return await handleStats(env, method, ua);
             }
 
+            /* ---- i18n.js：公开资源（登录页未鉴权也需要加载） ---- */
+            if (pathname === "/i18n.js") {
+                if (method !== "GET" && method !== "HEAD") return text("请用 GET", 405);
+                const base = rawBase(env);
+                try {
+                    const r = await fetch(`${base}/i18n.js`, { cf: { cacheEverything: true, cacheTtl: 300 } });
+                    if (r.ok) {
+                        const body = await r.text();
+                        const headers = new Headers();
+                        headers.set("content-type", "application/javascript; charset=utf-8");
+                        headers.set("cache-control", "public, max-age=300, must-revalidate");
+                        return new Response(method === "HEAD" ? null : body, { status: 200, headers });
+                    }
+                } catch { /* fall through */ }
+                return text("Not Found", 404);
+            }
+
             /* ---- 登录页 / ---- */
             if (pathname === "/" || pathname === "/index.html") {
                 if (method !== "GET" && method !== "HEAD") return text("请用 GET", 405);
